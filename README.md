@@ -1,208 +1,162 @@
-<div align="center">
+# Adam Sin & Saint Protocol
 
-# ⚔️ Adam Sin & Saint Protocol 
+**Dual-chain transaction review prototype for Bitcoin and Ethereum.**
 
-### Dual‑Chain Forensic Clarity Engine
+Adam Sin & Saint Protocol is a browser-based prototype that retrieves
+address-related transaction data from public blockchain explorer APIs and
+displays heuristic activity flags. It is an exploratory personal review tool,
+not a forensic platform, financial product, or production-ready security
+service. Heuristic results are signals to review, not findings or verdicts.
 
-[![Live App](https://img.shields.io/badge/🌐_Live_App-https://dacameragirl.github.io/AdamSinAndSaintProtocol/-blue?style=for-the-badge)](https://dacameragirl.github.io/AdamSinAndSaintProtocol/)
+**Status:** Experimental prototype (package version `0.1.0`).
 
-**BTC + ETH • ECC‑Signed Reports • Rupture Detection • Analyst Workflow**
+**Configured preview URL:** [GitHub Pages](https://dacameragirl.github.io/AdamSinAndSaintProtocol/).
+It returned HTTP 200 on 2026-11-30, but its HTML references
+`/src/ui/index.tsx` instead of a built Vite asset. That path returned
+`application/octet-stream`, so the page is not verified as a working app.
 
-<img src="https://img.shields.io/badge/Chain-Bitcoin-orange?style=for-the-badge" />
-<img src="https://img.shields.io/badge/Chain-Ethereum-6f3ff5?style=for-the-badge" />
-<img src="https://img.shields.io/badge/Integrity-ECC--SHA512-2ea44f?style=for-the-badge" />
-<img src="https://img.shields.io/badge/Scope-Owner%20Only-ff69b4?style=for-the-badge" />
-<img src="https://img.shields.io/badge/Status-v1.0.0-2ea44f?style=for-the-badge" />
-<img src="https://img.shields.io/github/actions/workflow/status/DaCameraGirl/AdamSinAndSaintProtocol/test.yml?label=Tests&style=for-the-badge" />
+**Screenshots:** No screenshot or demo image is currently committed to this
+repository.
 
-</div>
+## Implemented features
 
----
+- Accepts one Bitcoin address and/or one Ethereum address per analysis.
+- Retrieves Bitcoin data from [mempool.space](https://mempool.space/) and
+  Ethereum transaction/token-transfer data from the Etherscan API.
+- Displays an overview, transaction timeline, heuristic flags ("ruptures"),
+  asset list, and report view. Timeline filters support chain and direction;
+  flag filters support chain and severity.
+- Applies configurable-in-code rules to outbound transfers: native transfers
+  over 5 BTC/ETH are marked high severity and over 1 BTC/ETH medium severity;
+  token transfers over 10,000 units are high and over 1,000 units medium.
+  Failed Ethereum transactions are also flagged, and asset balances over 10
+  units receive a low-severity holding flag. These thresholds are simple
+  heuristics and are not calibrated risk assessments.
+- Exports report data as JSON and CSV. Analyst notes are included in the JSON
+  export.
+- Keeps up to five saved reports in the browser's `localStorage`.
 
-**Adam Sin & Saint Protocol** is a single-owner crypto forensic review tool. Enter BTC and/or ETH addresses and it produces a signed, ECC‑protected forensic report with event timeline, asset inventory, rupture flags, and analyst notes — all from the browser.
+The app does **not** implement token-approval analysis, full-wallet scanning,
+multi-address entry in the UI, or independently verifiable digital signing.
+Features described in old scenario text but not present in the implementation
+should not be treated as available.
 
-It is not a scanner, drainer, or brute-force tool. It analyzes only the addresses the owner provides.
+## Planned features
 
-<img src="docs/demo.gif" alt="Adam Sin & Saint demo — address input, forensic findings, rupture cards, signed report export" width="100%" />
+No approved project roadmap is documented. The unimplemented capabilities
+listed above are limitations, not commitments or planned work.
 
----
+## Screenshots and links
 
-## Investigation Scenarios
+There are currently no checked-in screenshots or demo assets; the earlier
+`docs/demo.gif` reference was removed because that file is not present in the
+repository.
 
-### Scenario 1: Suspected drain after wallet compromise
+## Technology and architecture
 
-A user believes their wallet was drained. They provide their address and the tool:
+- React 19, TypeScript, Vite 8
+- Axios for explorer API requests
+- Node.js and npm for development, tests, and builds
 
-- Fetches all outbound transactions across BTC and ETH
-- Flags large transfers (>5 ETH / >1 BTC) as **HIGH** ruptures
-- Flags token outflows (>10k units) as potential bulk asset removal
-- Shows failed transactions as **execution failures requiring review**
-- Computes remaining asset balance to confirm value loss
-- Produces a signed report usable as a record of loss
+The application is a static browser frontend. `src/ui/` renders the dashboard;
+`src/engine/AdamSinEngine.ts` fetches and normalizes data and applies the
+heuristics; `src/infrastructure/chains/` contains the Bitcoin and Ethereum API
+clients; `src/domain/` defines report entities. Reports and saved cases are
+handled client-side; there is no application backend.
 
-**Result:** A documented timeline of what left, when, how much, and where it went — with heuristic severity, not just raw data.
+## Requirements and installation
 
-### Scenario 2: Pre-transaction review for high-value signers
-
-Before signing a large transaction, a user runs their address to check for:
-
-- Unusual approval patterns or large token allowances
-- Prior failed interactions with the target contract
-- Large holdings that might attract targeted drains
-- Address aliases that reveal counterparty identity (exchange, burn, known contract)
-
-**Result:** A pre-signing risk surface showing what's exposed and what's moved recently.
-
-### Scenario 3: Periodic portfolio health check
-
-A user runs their addresses weekly to:
-
-- Track inflow/outflow by chain
-- Monitor for unexpected token movements
-- Review any new rupture flags
-- Add analyst notes tracking suspicious counterparties
-- Export and archive signed reports for personal audit trail
-
-**Result:** A repeatable forensic checkpoint with persistence across sessions.
-
----
-
-## How it works
-
-```
-┌─────────────┐    ┌──────────────┐    ┌────────────────┐    ┌──────────────┐
-│  User       │    │  Blockchain  │    │  AdamSinEngine │    │  UI + Report │
-│  enters     │───▶│  API fetch   │───▶│  normalize +   │───▶│  signed      │
-│  addresses  │    │  (mempool /  │    │  rupture detect│    │  exportable  │
-│             │    │  etherscan)  │    │  score compute │    │  + notes     │
-└─────────────┘    └──────────────┘    └────────────────┘    └──────────────┘
-```
-
-### Data flow
-
-1. **Source facts** — raw transactions from mempool.space (BTC) and etherscan.io (ETH)
-2. **Normalization** — both chains mapped to shared `Event` model with typed metadata
-3. **Heuristic analysis** — multi-rule rupture detection with configurable thresholds
-4. **Scoring** — forensic concern score computed from rupture severity × count
-5. **Signing** — ECC-SHA512 HMAC digest applied to full report payload
-6. **Export** — signed JSON + CSV, with optional analyst notes embedded
-
----
-
-## Features
-
-### 📊 Overview
-Summary stats, per-chain BTC/ETH breakdown, **forensic concern score** (Low/Medium/High), report provenance with data-source metadata, ECC signature.
-
-### 📜 Timeline
-All events chronologically — **click any row** to open a details drawer showing the raw normalized event data. Filter by chain and direction.
-
-### 🚨 Ruptures
-Color-coded rupture cards with full explainability:
-
-```
-┌─────────────────────────────────────────────┐
-│  HIGH                                         │
-│  Large Native Outbound Transfer               │
-│  ┌──────────────────────────────────────┐     │
-│  │ Threshold: Value > 5 ETH              │     │
-│  │ Observed:  8.5 ETH                    │     │
-│  │ Counterparty: 0xDEF...                │     │
-│  │ Tx Hash:    0xabcd...                 │     │
-│  └──────────────────────────────────────┘     │
-│  Why it matters: High-value outflow from      │
-│  tracked owner wallet                         │
-└─────────────────────────────────────────────┘
-```
-
-Filter by chain and severity.
-
-### 💰 Assets
-Native + token balances with contract addresses.
-
-### 🔐 Signed Report
-ECC-SHA512 signed payload, CSV export, raw JSON download, and **analyst notes** textarea for case annotations (included in export).
-
----
-
-## Rupture Heuristics
-
-| Rule | Severity | Threshold |
-|---|---|---|
-| Large native outbound transfer | HIGH | >5 BTC / >5 ETH |
-| Significant native outbound transfer | MEDIUM | >1 BTC / >1 ETH |
-| Large token outflow | HIGH | >10,000 units |
-| Significant token outflow | MEDIUM | >1,000 units |
-| Failed outbound interaction | MEDIUM | isError=1 on explorer |
-| Transfer to null address | HIGH | Recipient is null/zero |
-| Large holding exposure | LOW | Balance >10 units |
-
-All thresholds are heuristic suspicions, not forensic verdicts.
-
----
-
-## Quick start
+Use Node.js 20.19+ or 22.12+ (required by the installed Vite 8 version) and npm.
 
 ```bash
-npm install
+git clone https://github.com/DaCameraGirl/AdamSinAndSaintProtocol.git
+cd AdamSinAndSaintProtocol
+npm ci
 npm run dev
-# Open http://localhost:5173
 ```
 
-**Requirements:** Node.js 20+, npm
+Open the local URL printed by Vite (normally `http://localhost:5173`). Enter
+one or both chain addresses. An Etherscan API key can be entered in the UI for
+Ethereum requests; the key is sent directly from the browser to the configured
+Etherscan endpoint. The app does not require wallet connection or signing
+transactions.
 
-| Command | What it does |
-|---|---|
-| `npm run dev` | Start Vite dev server with hot reload |
-| `npm run build` | Production build to `dist/` |
-| `npm run build:node` | TypeScript compile for Node (tests + CLI) |
-| `npm run typecheck` | TypeScript check without emit |
-| `npm test` | Run test suite |
-| `npm run preview` | Preview production build locally |
+## Commands
 
----
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the Vite development server |
+| `npm run build` | Build the browser app into `dist/` |
+| `npm run preview` | Preview the production build locally |
+| `npm run typecheck` | Run the TypeScript compiler without emitting files |
+| `npm test` | Run the configured Node test command (currently misconfigured; see below) |
+| `npm run build:node` | Compile the TypeScript project for Node |
 
-## Architecture
+The repository contains one Ethereum transaction-mapping test and one
+placeholder sanity test. The configured `npm test` command is misconfigured:
+it invokes TypeScript with `--noEmit` and then expects compiled JavaScript in
+`dist/tests/`. On Node 20 GitHub Actions it fails because those files do not
+exist; on Node 24 the same command exited successfully but reported zero
+tests. A manual compile-and-run (`npm run build:node` followed by
+`node --test dist/tests/*.test.js`) executed both tests successfully during
+this documentation review. The tests do not validate the analysis rules or the
+accuracy/completeness of explorer data.
 
-```
-src/
-├── domain/                   Owner, Event, Asset, Rupture
-├── infrastructure/
-│   ├── chains/               BitcoinClient, EthereumClient
-│   ├── crypto/               LegacyMint (ECC-SHA512)
-│   └── AddressAliases.ts     Known address resolver
-├── engine/                   AdamSinEngine + rupture heuristics
-└── ui/                       React + Vite dashboard
-```
+## Data, privacy, and security
 
----
+- Entered addresses are public-chain identifiers and are sent to the
+  corresponding third-party explorer API. The app uses `mempool.space` and
+  `api.etherscan.io`; their availability, rate limits, and privacy practices
+  apply.
+- Saved reports, including entered addresses and fetched report data, are
+  stored in browser `localStorage` under `adam-sin-cases` (up to five cases).
+  Clearing site data removes those saved cases. Analyst notes are kept in page
+  state and included in JSON export; they are not saved with cases.
+- Do not enter secrets, seed phrases, private keys, confidential information,
+  or sensitive case notes. Never reuse a privileged API credential in this
+  public client.
+- The report helper's current label `ECC-SHA512 (compat)` is not an accurate
+  description of a verifiable public-key signature: the implementation hashes
+  the report with SHA-512, then computes HMAC-SHA512 with a randomly generated
+  in-memory key. Its `verify()` method is a stub that always returns `true`.
+  The displayed digest/signature must not be relied on for authenticity,
+  integrity verification, or evidence handling.
+- This project is not suitable for financial decisions, incident response, or
+  legal/forensic evidence without independent verification.
 
-## ⚠ Important disclaimer
+## Known limitations
 
-This tool performs **explorer-derived transaction analysis** with heuristic suspicion layers. It is **not** a forensic-grade investigation platform. All data comes from public block explorers (mempool.space, etherscan.io), not from a full node.
+- Results depend on third-party explorer responses. API errors are converted
+  to empty results in the chain clients, which can make incomplete data appear
+  like no activity.
+- Requests are not paginated by the app; returned transaction history may be
+  incomplete.
+- Bitcoin activity normalization uses only the first input/output to identify
+  direction and counterparty. Its displayed Bitcoin balance uses cumulative
+  funded outputs rather than a net unspent balance.
+- Token balances are reconstructed from returned transfer history, and the
+  threshold rules compare token quantities without market-value context.
+- The rules do not evaluate approvals, contract behavior, ownership, or
+  transaction intent. No performance or forensic-accuracy claims have been
+  established.
 
-The UI clearly separates **source facts** (raw explorer data) from **heuristic conclusions** (algorithmic suspicions). Rupture flags are **signals, not verdicts**. Always verify findings against a full node before drawing conclusions.
+## Testing and verification
 
-### Scope
+On 2026-11-30, with Node.js 24.15.0 and npm 11.15.0, `npm run typecheck` and
+`npm run build` passed. The manual compile-and-run executed two tests, both
+passing. `npm test` reported zero tests locally, and both Node 20 GitHub
+Actions test runs for this documentation branch failed because
+`dist/tests/*.test.js` was not created. The workflow also runs on pushes
+(except `main`) and pull requests targeting `main`. The test-script failure
+has not been changed in this documentation-only update.
 
-- Only owner‑provided addresses
-- No scanning external wallets
-- No brute forcing
-- No offensive capabilities
-- 100% transparent, auditable, and local‑first
+## Deployment
 
----
+The repository's `.github/workflows/deploy.yml` builds the Vite app and deploys
+`dist/` to GitHub Pages when changes are pushed to `main`. Pull requests do not
+deploy the application.
 
-## Deploy to GitHub Pages
+## License and attribution
 
-Push to `main` — the included `.github/workflows/deploy.yml` workflow automatically builds and deploys.
-
----
-
-## License
-
-MIT — open, remixable, forkable. Attribution required.
-
-## Author
-
-Angela Hudson
+The repository is licensed under the [MIT License](LICENSE). The license
+identifies Angela Hudson as copyright holder.
