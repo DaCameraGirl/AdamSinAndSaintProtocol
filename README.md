@@ -89,16 +89,18 @@ transactions.
 | `npm run build` | Build the browser app into `dist/` |
 | `npm run preview` | Preview the production build locally |
 | `npm run typecheck` | Run the TypeScript compiler without emitting files |
-| `npm test` | Run the configured Node test command (currently reports zero tests) |
+| `npm test` | Run the configured Node test command (currently misconfigured; see below) |
 | `npm run build:node` | Compile the TypeScript project for Node |
 
 The repository contains one Ethereum transaction-mapping test and one
-placeholder sanity test. The configured `npm test` command currently exits
-successfully but reports zero tests because it invokes TypeScript with
-`--noEmit` before looking for compiled JavaScript. A manual compile-and-run
-(`npm run build:node` followed by `node --test dist/tests/*.test.js`) executed
-both tests successfully during this documentation review. The tests do not
-validate the analysis rules or the accuracy/completeness of explorer data.
+placeholder sanity test. The configured `npm test` command is misconfigured:
+it invokes TypeScript with `--noEmit` and then expects compiled JavaScript in
+`dist/tests/`. On Node 20 GitHub Actions it fails because those files do not
+exist; on Node 24 the same command exited successfully but reported zero
+tests. A manual compile-and-run (`npm run build:node` followed by
+`node --test dist/tests/*.test.js`) executed both tests successfully during
+this documentation review. The tests do not validate the analysis rules or the
+accuracy/completeness of explorer data.
 
 ## Data, privacy, and security
 
@@ -141,11 +143,12 @@ validate the analysis rules or the accuracy/completeness of explorer data.
 ## Testing and verification
 
 On 2026-11-30, with Node.js 24.15.0 and npm 11.15.0, `npm run typecheck` and
-`npm run build` passed. `npm test` exited successfully but reported zero tests;
-the manual compile-and-run above executed two tests, both passing. GitHub
-Actions targets Node 20 and invokes the same `npm test` script, so its green
-status alone does not establish that tests ran. The workflow also runs on
-pushes (except `main`) and pull requests targeting `main`.
+`npm run build` passed. The manual compile-and-run executed two tests, both
+passing. `npm test` reported zero tests locally, and both Node 20 GitHub
+Actions test runs for this documentation branch failed because
+`dist/tests/*.test.js` was not created. The workflow also runs on pushes
+(except `main`) and pull requests targeting `main`. The test-script failure
+has not been changed in this documentation-only update.
 
 ## Deployment
 
